@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幸运抽奖 🎰</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 32px;
+      color: #1a1a2e;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      font-size: 16px;
+      margin-bottom: 30px;
+    }
+
+    /* 抽奖转盘 */
+    .wheel-container {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 20px auto;
+    }
+
+    .wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(
+        #ff6b6b 0deg 45deg,
+        #feca57 45deg 90deg,
+        #48dbfb 90deg 135deg,
+        #1dd1a1 135deg 180deg,
+        #5f27cd 180deg 225deg,
+        #ff9ff3 225deg 270deg,
+        #54a0ff 270deg 315deg,
+        #00d2d3 315deg 360deg
+      );
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .wheel-inner {
+      width: 60px;
+      height: 60px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      z-index: 2;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 30px solid #1a1a2e;
+      z-index: 3;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+
+    /* 奖品标签 */
+    .prize-labels {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .prize-label {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      padding-top: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .prize-label:nth-child(1) { transform: rotate(22.5deg); }
+    .prize-label:nth-child(2) { transform: rotate(67.5deg); }
+    .prize-label:nth-child(3) { transform: rotate(112.5deg); }
+    .prize-label:nth-child(4) { transform: rotate(157.5deg); }
+    .prize-label:nth-child(5) { transform: rotate(202.5deg); }
+    .prize-label:nth-child(6) { transform: rotate(247.5deg); }
+    .prize-label:nth-child(7) { transform: rotate(292.5deg); }
+    .prize-label:nth-child(8) { transform: rotate(337.5deg); }
+
+    /* 按钮 */
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      padding: 16px 40px;
+      font-size: 18px;
+      font-weight: 600;
+      border-radius: 50px;
+      cursor: pointer;
+      margin-top: 30px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* 结果展示 */
+    .result {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      display: none;
+    }
+
+    .result.show {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .result-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .result-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .result-prize {
+      font-size: 24px;
+      color: #764ba2;
+      margin-top: 5px;
+    }
+
+    /* 抽奖次数 */
+    .chances {
+      margin-top: 20px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .chances-count {
+      color: #764ba2;
+      font-weight: 700;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes celebrate {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .celebrating {
+      animation: celebrate 0.5s ease 3;
+    }
+
+    /* 响应式 */
+    @media (max-width: 480px) {
+      .container {
+        padding: 30px 20px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      .wheel-container {
+        width: 240px;
+        height: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎉 幸运抽奖</h1>
+    <p class="subtitle">转动转盘，赢取大奖！</p>
+    
+    <div class="wheel-container">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel">
+        <div class="wheel-inner"></div>
+      </div>
+      <div class="prize-labels">
+        <div class="prize-label">大奖🎁</div>
+        <div class="prize-label">优惠券</div>
+        <div class="prize-label">积分</div>
+        <div class="prize-label">小奖品</div>
+        <div class="prize-label">再来一次</div>
+        <div class="prize-label">神秘礼物</div>
+        <div class="prize-label">谢谢参与</div>
+        <div class="prize-label">红包</div>
+      </div>
+    </div>
+    
+    <button class="btn" id="spinBtn" onclick="spin()">开始抽奖 🎰</button>
+    
+    <div class="result" id="result">
+      <div class="result-icon" id="resultIcon">🎊</div>
+      <div class="result-text">恭喜中奖！</div>
+      <div class="result-prize" id="resultPrize"></div>
+    </div>
+    
+    <div class="chances">
+      今日剩余抽奖次数：<span class="chances-count" id="chances">3</span> 次
+    </div>
+  </div>
+
+  <script>
+    const prizes = [
+      { name: '大奖🎁', icon: '🎁', color: '#ff6b6b' },
+      { name: '优惠券', icon: '🎫', color: '#feca57' },
+      { name: '积分+500', icon: '⭐', color: '#48dbfb' },
+      { name: '小奖品', icon: '🎈', color: '#1dd1a1' },
+      { name: '再来一次', icon: '🔄', color: '#5f27cd' },
+      { name: '神秘礼物', icon: '🎁', color: '#ff9ff3' },
+      { name: '谢谢参与', icon: '🙏', color: '#54a0ff' },
+      { name: '红包¥5', icon: '🧧', color: '#00d2d3' }
+    ];
+
+    let remainingChances = 3;
+    let isSpinning = false;
+    let currentRotation = 0;
+
+    function spin() {
+      if (isSpinning || remainingChances <= 0) return;
+      
+      isSpinning = true;
+      const btn = document.getElementById('spinBtn');
+      btn.disabled = true;
+      btn.textContent = '抽奖中...';
+      
+      // 隐藏之前的结果
+      document.getElementById('result').classList.remove('show');
+      
+      // 随机决定奖品（可以设置中奖概率）
+      const prizeIndex = getRandomPrize();
+      const prize = prizes[prizeIndex];
+      
+      // 计算旋转角度
+      const segmentAngle = 360 / prizes.length;
+      const targetAngle = prizeIndex * segmentAngle + segmentAngle / 2;
+      const randomOffset = Math.random() * 20 - 10; // 增加一点随机性
+      
+      // 旋转多圈 + 目标角度
+      const spins = 5 + Math.floor(Math.random() * 3);
+      const finalRotation = currentRotation + spins * 360 + (360 - targetAngle) + randomOffset;
+      
+      const wheel = document.getElementById('wheel');
+      wheel.style.transform = `rotate(${finalRotation}deg)`;
+      currentRotation = finalRotation;
+      
+      // 旋转结束后显示结果
+      setTimeout(() => {
+        showResult(prize);
+        
+        // 如果是"再来一次"，不减少次数
+        if (prize.name !== '再来一次') {
+          remainingChances--;
+        } else {
+          // 再送一次机会
+          remainingChances++;
+        }
+        
+        document.getElementById('chances').textContent = remainingChances;
+        
+        isSpinning = false;
+        btn.disabled = remainingChances <= 0;
+        btn.textContent = remainingChances > 0 ? '开始抽奖 🎰' : '今日次数已用完';
+        
+        if (remainingChances <= 0) {
+          btn.style.opacity = '0.6';
+        }
+      }, 4500);
+    }
+
+    function getRandomPrize() {
+      // 设置中奖概率（可根据需要调整）
+      const weights = [5, 15, 20, 15, 10, 10, 20, 5]; // 百分比权重
+      const total = weights.reduce((a, b) => a + b, 0);
+      let random = Math.random() * total;
+      
+      for (let i = 0; i < weights.length; i++) {
+        random -= weights[i];
+        if (random <= 0) return i;
+      }
+      return prizes.length - 1;
+    }
+
+    function showResult(prize) {
+      const result = document.getElementById('result');
+      const icon = document.getElementById('resultIcon');
+      const prizeText = document.getElementById('resultPrize');
+      
+      icon.textContent = prize.icon;
+      icon.classList.add('celebrating');
+      prizeText.textContent = prize.name;
+      prizeText.style.color = prize.color;
+      
+      result.classList.add('show');
+      
+      setTimeout(() => {
+        icon.classList.remove('celebrating');
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
